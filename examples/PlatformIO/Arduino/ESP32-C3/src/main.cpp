@@ -235,7 +235,7 @@ void testOnOffFeature() {
     delay(2000);
     
     for (int cycle = 0; cycle < 3; cycle++) {                                                               // Test multiple on/off cycles
-        statusLEDLogger.info("On/Off cycle " + String(cycle + 1));
+        statusLEDLogger.info("On/Off cycle %d", cycle + 1);
 
         led.turnOff();
         led.show();
@@ -254,8 +254,7 @@ void testIndividualLEDs() {
     led.clear();
     
     for (int i = 0; i < 30; i++) {
-        statusLEDLogger.info("LED ");
-        statusLEDLogger.info(i);
+        statusLEDLogger.info("LED %d ON", i);
 
         led.clear();
         led.setPixelColor(HMS_STATUSLED_RGB_TO_888(0, 255, 0), i);                                          // Green for current LED

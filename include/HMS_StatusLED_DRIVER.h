@@ -98,6 +98,10 @@ class HMS_StatusLED {
       #else
         uint8_t                         outputPin;
       #endif
+    #elif defined(HMS_STATUSLED_PLATFORM_ESP_IDF)
+        rmt_channel_t                   rmtChannel;
+        uint8_t                         outputPin;
+        rmt_item32_t*                   rmtItems;
     #elif defined(HMS_STATUSLED_PLATFORM_ZEPHYR)
     #elif defined(HMS_STATUSLED_PLATFORM_STM32_HAL)
       uint8_t                           timerChannel         = 0;

@@ -1,3 +1,16 @@
+dependencies:
+  idf: '>=5.0'
+  hamas888/chronolog: "^1.0.5"
+description: "Cross-platform StatusLED Driver library for HMS ecosystem. Supports WS2812 and more."
+issues: https://github.com/Hamas888/HMS_StatusLED_DRIVER/issues
+license: MIT
+maintainers:
+- Hamas Saeed <hamasaeed888@gmail.com>
+repository: https://github.com/Hamas888/HMS_StatusLED_DRIVER.git
+tags:
+- WS2812
+- driver
+- status-led
+- cross-platform
+url: https://github.com/Hamas888/HMS_StatusLED_DRIVER
 version: 1.0.0
-description: "A StatusLED Driver Library for ESP-IDF"
-url: "https://github.com/Hamas888/HMS_StatusLED_DRIVER"

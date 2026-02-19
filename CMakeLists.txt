@@ -8,10 +8,11 @@ if(DEFINED ZEPHYR_BASE)
     zephyr_library_sources(src/HMS_StatusLED_DRIVER.cpp)
 
 # Check if we're building with ESP-IDF
-elseif(IDF_PROJECT)
+elseif(DEFINED ESP_PLATFORM OR DEFINED IDF_VER OR DEFINED ENV{IDF_PATH})
     idf_component_register(
         SRCS "src/HMS_StatusLED_DRIVER.cpp"
         INCLUDE_DIRS "include"
+        PRIV_REQUIRES "driver"
     )
     
 # STM32 / generic CMake project
