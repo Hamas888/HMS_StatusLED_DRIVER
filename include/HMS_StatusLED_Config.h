@@ -193,6 +193,40 @@
 #define HMS_STATUSLED_565_TO_HEX888(COLOR565) HMS_STATUSLED_565_TO_888(COLOR565)
 #define HMS_STATUSLED_888_TO_HEX565(COLOR888) HMS_STATUSLED_888_TO_565(COLOR888)
 
+/*
+  ┌─────────────────────────────────────────────────────────────────────┐
+  │ Color Correction Profiles                                          │
+  │ Compensates for different native brightness of R/G/B LEDs.         │
+  │ Default TypicalSMD5050 cuts green ~30%, blue ~6%.                  │
+  │ Set to UncorrectedColor (255,255,255) to disable.                  │
+  └─────────────────────────────────────────────────────────────────────┘
+*/
+
+#define HMS_STATUSLED_CORRECTION_TYPICAL_SMD5050    0xFFB0F0   // R=255 G=176 B=240 — WS2812 strips
+#define HMS_STATUSLED_CORRECTION_TYPICAL_LED_STRIP  0xFFB0F0   // alias for SMD5050
+#define HMS_STATUSLED_CORRECTION_TYPICAL_8MM_PIXEL  0xFFE08C   // R=255 G=224 B=140 — through-hole
+#define HMS_STATUSLED_CORRECTION_TYPICAL_PIXEL_STR  0xFFE08C   // alias for 8mm
+#define HMS_STATUSLED_CORRECTION_UNCHANGED          0xFFFFFF   // R=255 G=255 B=255 — no correction
+
+/*
+  ┌─────────────────────────────────────────────────────────────────────┐
+  │ Color Temperature / White Point Profiles                           │
+  │ Adjusts overall warmth of white output. Multiplied with correction.│
+  │ UncorrectedTemperature (255,255,255) = no adjustment.              │
+  └─────────────────────────────────────────────────────────────────────┘
+*/
+
+#define HMS_STATUSLED_TEMPERATURE_CANDLE             0xFF9329   // 1900K — warm candle
+#define HMS_STATUSLED_TEMPERATURE_TUNGSTEN_40W       0xFFC58F   // 2600K
+#define HMS_STATUSLED_TEMPERATURE_TUNGSTEN_100W      0xFFD4AA   // 2850K
+#define HMS_STATUSLED_TEMPERATURE_HALOGEN            0xFFF1E0   // 3200K
+#define HMS_STATUSLED_TEMPERATURE_CARBON_ARC         0xFFFAF4   // 5200K
+#define HMS_STATUSLED_TEMPERATURE_HIGH_NOON_SUN      0xFFFFFB   // 5400K
+#define HMS_STATUSLED_TEMPERATURE_DIRECT_SUNLIGHT    0xFFFFFF   // 5770K — pure white
+#define HMS_STATUSLED_TEMPERATURE_OVERCAST_SKY       0xC9E2FF   // 6500K — cool
+#define HMS_STATUSLED_TEMPERATURE_CLEAR_BLUE_SKY     0x409CFF   // 10000K — very cool
+#define HMS_STATUSLED_TEMPERATURE_UNCHANGED          0xFFFFFF   // no adjustment
+
 // Legacy Compatibility Macros (keeping old naming for backward compatibility)
 #define HMS_STATUSLED_GET_RGB565_COLOR(R, G, B)  HMS_STATUSLED_RGB_TO_565(R, G, B)
 #define HMS_STATUSLED_GET_RGB888_COLOR(R, G, B)  HMS_STATUSLED_RGB_TO_888(R, G, B)

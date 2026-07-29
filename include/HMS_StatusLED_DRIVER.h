@@ -83,6 +83,10 @@ class HMS_StatusLED {
     void turnOn();
     void turnOff();
     void setBrightness(uint8_t brightness);
+    void setColorCorrection(uint8_t r, uint8_t g, uint8_t b);
+    void setColorCorrection(uint32_t correction888);
+    void setColorTemperature(uint8_t r, uint8_t g, uint8_t b);
+    void setColorTemperature(uint32_t temperature888);
     void setColorOrder(HMS_StatusLED_OrderType order);
 
     HMS_StatusLED_StatusTypeDef show();
@@ -125,6 +129,11 @@ class HMS_StatusLED {
     std::vector<std::vector<uint8_t>>   originalPixel;      // Original color values (before brightness)
     std::vector<std::vector<uint8_t>>   lastState;          // Store last LED state for turnOn/turnOff
     uint8_t                             brightness;         // Global brightness (0-255)
+    uint8_t                             colorCorrection[3]; // Per-channel LED correction factors R,G,B
+    uint8_t                             colorTemperature[3];// Per-channel white point R,G,B
+    uint16_t                            adjR;               // Pre-computed R adjustment (corr * temp * bri)
+    uint16_t                            adjG;               // Pre-computed G adjustment
+    uint16_t                            adjB;               // Pre-computed B adjustment
     bool                                isOn;               // Current on/off state
 
     #if defined(HMS_STATUSLED_PLATFORM_ARDUINO_ESP32) || defined(HMS_STATUSLED_PLATFORM_ESP_IDF)
@@ -133,7 +142,8 @@ class HMS_StatusLED {
       void updateDMABuffer();                                                                                                     // Convert pixel data to DMA buffer format
     #endif
     
-    void applyBrightnessToAllPixels();                                                                                            // Apply current brightness to all pixels
+    void applyColorAdjustmentToAllPixels();                                                                                      // Apply correction + temp + brightness + gamma to all pixels
+    void updateAdjustmentFactors();                                                                                               // Recompute adjR/adjG/adjB from correction, temp, brightness
 };
 
 #endif // HMS_STATUSLED_DRIVER_H

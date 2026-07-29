@@ -36,6 +36,16 @@ HMS_StatusLED::HMS_StatusLED(uint16_t maxPixels, HMS_StatusLED_Type type, HMS_St
   #ifdef HMS_STATUSLED_LOGGER_ENABLED
     statusLEDLogger.debug("HMS_StatusLED Driver Instance created");
   #endif
+    // Default color correction: TypicalSMD5050 (green ~30% dimmer, blue ~6% dimmer)
+    colorCorrection[0] = HMS_STATUSLED_GET_RED_888(HMS_STATUSLED_CORRECTION_TYPICAL_SMD5050);
+    colorCorrection[1] = HMS_STATUSLED_GET_GREEN_888(HMS_STATUSLED_CORRECTION_TYPICAL_SMD5050);
+    colorCorrection[2] = HMS_STATUSLED_GET_BLUE_888(HMS_STATUSLED_CORRECTION_TYPICAL_SMD5050);
+    // Default color temperature: no adjustment (pure white point)
+    colorTemperature[0] = HMS_STATUSLED_GET_RED_888(HMS_STATUSLED_TEMPERATURE_UNCHANGED);
+    colorTemperature[1] = HMS_STATUSLED_GET_GREEN_888(HMS_STATUSLED_TEMPERATURE_UNCHANGED);
+    colorTemperature[2] = HMS_STATUSLED_GET_BLUE_888(HMS_STATUSLED_TEMPERATURE_UNCHANGED);
+    // Compute initial adjustment factors
+    updateAdjustmentFactors();
     if (type == HMS_STATUSLED_TYPE_WS281XX) {
         #if defined(HMS_STATUSLED_PLATFORM_ARDUINO_ESP32) || defined(HMS_STATUSLED_PLATFORM_ESP_IDF)
             rmtItems = (rmt_item32_t*)malloc((maxPixel * 24 + 1) * sizeof(rmt_item32_t));                           // For ESP32, we'll use RMT items for efficient transmission (+1 for reset pulse)
@@ -312,44 +322,44 @@ HMS_StatusLED_StatusTypeDef HMS_StatusLED::setPixelColor(uint32_t color, uint16_
           statusLEDLogger.debug("RGB888 color detected");
         #endif
     }
-    
-    #if (HMS_STATUSLED_GAMMA == true)                                                                               // Apply gamma correction if enabled
-        r = gammaLut[r];    g = gammaLut[g];    b = gammaLut[b];
-    #endif
 
-    // Store original colors (before brightness scaling)
-    uint8_t originalR = r, originalG = g, originalB = b;
-
-    // Apply brightness scaling (0-255)
-    r = (r * brightness) / 255;
-    g = (g * brightness) / 255;
-    b = (b * brightness) / 255;
-
-    // Store original values for brightness changes later
+    // Store raw values in originalPixel (no gamma, no correction, no brightness yet)
     switch (colorOrder) {
         case HMS_STATUSLED_ORDER_RGB:
-            originalPixel[pixelIndex][0] = originalR;   originalPixel[pixelIndex][1] = originalG;   originalPixel[pixelIndex][2] = originalB;   break;  
+            originalPixel[pixelIndex][0] = r;   originalPixel[pixelIndex][1] = g;   originalPixel[pixelIndex][2] = b;   break;  
         case HMS_STATUSLED_ORDER_BGR:
-            originalPixel[pixelIndex][0] = originalB;   originalPixel[pixelIndex][1] = originalG;   originalPixel[pixelIndex][2] = originalR;   break;    
+            originalPixel[pixelIndex][0] = b;   originalPixel[pixelIndex][1] = g;   originalPixel[pixelIndex][2] = r;   break;    
         case HMS_STATUSLED_ORDER_GRB:
-            originalPixel[pixelIndex][0] = originalG;   originalPixel[pixelIndex][1] = originalR;   originalPixel[pixelIndex][2] = originalB;   break;    
+            originalPixel[pixelIndex][0] = g;   originalPixel[pixelIndex][1] = r;   originalPixel[pixelIndex][2] = b;   break;    
         default:
-            originalPixel[pixelIndex][0] = originalR;   originalPixel[pixelIndex][1] = originalG;   originalPixel[pixelIndex][2] = originalB;   break;
+            originalPixel[pixelIndex][0] = r;   originalPixel[pixelIndex][1] = g;   originalPixel[pixelIndex][2] = b;   break;
     }
 
-    switch (colorOrder) {                                                                                           // Load pixel vector according to selected color order
+    // Apply color correction + temperature + brightness (combined)
+    // adj = ((corr+1) * (temp+1) * brightness) / 65536  (pre-computed)
+    // output = (raw * adj) >> 8
+    uint8_t outR = (r * adjR) >> 8;
+    uint8_t outG = (g * adjG) >> 8;
+    uint8_t outB = (b * adjB) >> 8;
+
+    #if (HMS_STATUSLED_GAMMA == true)                                                                               // Apply gamma correction LAST
+        outR = gammaLut[outR];    outG = gammaLut[outG];    outB = gammaLut[outB];
+    #endif
+
+    // Store final output in pixel vector according to selected color order
+    switch (colorOrder) {
         case HMS_STATUSLED_ORDER_RGB:
-            pixel[pixelIndex][0] = r;   pixel[pixelIndex][1] = g;   pixel[pixelIndex][2] = b;   break;  
+            pixel[pixelIndex][0] = outR;   pixel[pixelIndex][1] = outG;   pixel[pixelIndex][2] = outB;   break;  
         case HMS_STATUSLED_ORDER_BGR:
-            pixel[pixelIndex][0] = b;   pixel[pixelIndex][1] = g;   pixel[pixelIndex][2] = r;   break;    
+            pixel[pixelIndex][0] = outB;   pixel[pixelIndex][1] = outG;   pixel[pixelIndex][2] = outR;   break;    
         case HMS_STATUSLED_ORDER_GRB:
-            pixel[pixelIndex][0] = g;   pixel[pixelIndex][1] = r;   pixel[pixelIndex][2] = b;   break;    
+            pixel[pixelIndex][0] = outG;   pixel[pixelIndex][1] = outR;   pixel[pixelIndex][2] = outB;   break;    
         default:
-            pixel[pixelIndex][0] = r;   pixel[pixelIndex][1] = g;   pixel[pixelIndex][2] = b;   break;              // Default to RGB order
+            pixel[pixelIndex][0] = outR;   pixel[pixelIndex][1] = outG;   pixel[pixelIndex][2] = outB;   break;
     }
 
     #ifdef HMS_STATUSLED_LOGGER_ENABLED
-        statusLEDLogger.debug("Pixel %d set to R:%d G:%d B:%d (Order: %d)", pixelIndex, r, g, b, colorOrder);
+        statusLEDLogger.debug("Pixel %d set to R:%d G:%d B:%d (Order: %d)", pixelIndex, outR, outG, outB, colorOrder);
     #endif
 
     return HMS_STATUSLED_OK;
@@ -410,8 +420,8 @@ void HMS_StatusLED::turnOn() {
             }
         }
         
-        // Apply current brightness to restored state
-        applyBrightnessToAllPixels();
+        // Apply current color adjustment to restored state
+        applyColorAdjustmentToAllPixels();
         
         isOn = true;
         
@@ -421,8 +431,22 @@ void HMS_StatusLED::turnOn() {
     }
 }
 
+void HMS_StatusLED::updateAdjustmentFactors() {
+    // Combined per-channel adjustment:
+    // adj = ((correction + 1) * (temperature + 1) * brightness) / 65536
+    // The +1 ensures zero correction doesn't kill the channel entirely.
+    uint32_t work;
+    work = ((uint32_t)colorCorrection[0] + 1) * ((uint32_t)colorTemperature[0] + 1) * brightness;
+    adjR = (work / 65536) & 0xFF;
+    work = ((uint32_t)colorCorrection[1] + 1) * ((uint32_t)colorTemperature[1] + 1) * brightness;
+    adjG = (work / 65536) & 0xFF;
+    work = ((uint32_t)colorCorrection[2] + 1) * ((uint32_t)colorTemperature[2] + 1) * brightness;
+    adjB = (work / 65536) & 0xFF;
+}
+
 void HMS_StatusLED::setBrightness(uint8_t newBrightness) {
     brightness = newBrightness;
+    updateAdjustmentFactors();
     
     #ifdef HMS_STATUSLED_LOGGER_ENABLED
       char logMessage[50];
@@ -430,14 +454,69 @@ void HMS_StatusLED::setBrightness(uint8_t newBrightness) {
       statusLEDLogger.debug(logMessage);
     #endif
     
-    // Apply new brightness to all pixels using stored original values
-    applyBrightnessToAllPixels();
+    // Apply new adjustment to all pixels using stored original values
+    applyColorAdjustmentToAllPixels();
 }
 
-void HMS_StatusLED::applyBrightnessToAllPixels() {
+void HMS_StatusLED::setColorCorrection(uint32_t correction888) {
+    setColorCorrection(
+        HMS_STATUSLED_GET_RED_888(correction888),
+        HMS_STATUSLED_GET_GREEN_888(correction888),
+        HMS_STATUSLED_GET_BLUE_888(correction888)
+    );
+}
+
+void HMS_StatusLED::setColorCorrection(uint8_t r, uint8_t g, uint8_t b) {
+    colorCorrection[0] = r;
+    colorCorrection[1] = g;
+    colorCorrection[2] = b;
+    updateAdjustmentFactors();
+    
+    #ifdef HMS_STATUSLED_LOGGER_ENABLED
+      statusLEDLogger.debug("Color correction set to R:%d G:%d B:%d", r, g, b);
+    #endif
+    
+    applyColorAdjustmentToAllPixels();
+}
+
+void HMS_StatusLED::setColorTemperature(uint32_t temperature888) {
+    setColorTemperature(
+        HMS_STATUSLED_GET_RED_888(temperature888),
+        HMS_STATUSLED_GET_GREEN_888(temperature888),
+        HMS_STATUSLED_GET_BLUE_888(temperature888)
+    );
+}
+
+void HMS_StatusLED::setColorTemperature(uint8_t r, uint8_t g, uint8_t b) {
+    colorTemperature[0] = r;
+    colorTemperature[1] = g;
+    colorTemperature[2] = b;
+    updateAdjustmentFactors();
+    
+    #ifdef HMS_STATUSLED_LOGGER_ENABLED
+      statusLEDLogger.debug("Color temperature set to R:%d G:%d B:%d", r, g, b);
+    #endif
+    
+    applyColorAdjustmentToAllPixels();
+}
+
+void HMS_StatusLED::applyColorAdjustmentToAllPixels() {
+    // Pipeline: raw → correction × temp × brightness → gamma → output
     for (uint16_t i = 0; i < maxPixel; i++) {
-        for (uint8_t j = 0; j < 3; j++) {
-            pixel[i][j] = (originalPixel[i][j] * brightness) / 255;
-        }
+        uint8_t raw0 = (originalPixel[i][0] * adjR) >> 8;
+        uint8_t raw1 = (originalPixel[i][1] * adjG) >> 8;
+        uint8_t raw2 = (originalPixel[i][2] * adjB) >> 8;
+        #if (HMS_STATUSLED_GAMMA == true)
+            pixel[i][0] = gammaLut[raw0];
+            pixel[i][1] = gammaLut[raw1];
+            pixel[i][2] = gammaLut[raw2];
+        #else
+            pixel[i][0] = raw0;
+            pixel[i][1] = raw1;
+            pixel[i][2] = raw2;
+        #endif
+    }
+}
+
     }
 }
