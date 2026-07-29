@@ -62,7 +62,7 @@
 #define HMS_STATUSLED_PULSE_0_NS           400
 #define HMS_STATUSLED_PULSE_1_NS           800
 #define HMS_STATUSLED_GAMMA                true                                 // Enable gamma correction (true/false)
-#define HMS_STATUSLED_DEFAULT_COLOR_ORDER  HMS_STATUSLED_ORDER_RGB              // Default color order (RGB, BGR, GRB)
+#define HMS_STATUSLED_DEFAULT_COLOR_ORDER  HMS_STATUSLED_ORDER_GRB              // Default color order (RGB, BGR, GRB)
 
 /*
   ┌─────────────────────────────────────────────────────────────────────┐

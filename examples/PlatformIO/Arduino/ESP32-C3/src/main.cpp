@@ -4,7 +4,7 @@
 
 
 ChronoLogger    statusLEDLogger("StatusLED", CHRONOLOG_LEVEL_INFO);
-HMS_StatusLED   led(30, HMS_STATUSLED_TYPE_WS281XX, HMS_STATUSLED_ORDER_GRB);
+HMS_StatusLED   led(1, HMS_STATUSLED_TYPE_WS281XX, HMS_STATUSLED_ORDER_GRB);
 
 void testColors();
 void blinkEffect();
@@ -21,7 +21,7 @@ void setup() {
   statusLEDLogger.info("=== HMS StatusLED Driver Example ===");
   statusLEDLogger.info("Features: Colors, Effects, Brightness Control, On/Off");
 
-  if (led.begin(5, RMT_CHANNEL_0) != HMS_STATUSLED_OK) {
+  if (led.begin(48, RMT_CHANNEL_0) != HMS_STATUSLED_OK) {
     statusLEDLogger.error("Failed to initialize LED driver!");
     return;
   }

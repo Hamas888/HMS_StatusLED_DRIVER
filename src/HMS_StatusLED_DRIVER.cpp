@@ -201,9 +201,13 @@ HMS_StatusLED_StatusTypeDef HMS_StatusLED::show() {
         #endif
         return HMS_STATUSLED_ERROR;
     }
-    
+
     updateDMABuffer();                                                                                              // Update DMA buffer with current pixel data
-    
+
+    // Stop any previous DMA/PWM transfer first to avoid stale or overlapping frames.
+    HAL_TIM_PWM_Stop_DMA(statusLED_hTim, timerChannel);
+    HAL_TIM_PWM_Stop(statusLED_hTim, timerChannel);
+
     HAL_StatusTypeDef halStatus = HAL_TIM_PWM_Start_DMA(                                                            // Start DMA transfer
         statusLED_hTim, 
         timerChannel, 
@@ -244,6 +248,10 @@ HMS_StatusLED_StatusTypeDef HMS_StatusLED::begin(TIM_HandleTypeDef *hTim, uint16
     statusLED_hTim = hTim;
     timerChannel = channel;
 
+    // Stop any previous PWM/DMA activity before reconfiguring the timer.
+    HAL_TIM_PWM_Stop_DMA(hTim, channel);
+    HAL_TIM_PWM_Stop(hTim, channel);
+
     float timerFrequencyMHz = (float)timerBusFrequencyMHz;                                                          // Calculate timer values based on frequency and WS2812B timing requirements
     autoReloadValue = (uint32_t)((timerFrequencyMHz * HMS_STATUSLED_PULSE_LENGTH_NS) / 1000.0f) - 1;                // WS2812B timing: T0H=0.4µs, T0L=0.85µs, T1H=0.8µs, T1L=0.45µs, Period=1.25µs
     
@@ -252,6 +260,10 @@ HMS_StatusLED_StatusTypeDef HMS_StatusLED::begin(TIM_HandleTypeDef *hTim, uint16
 
     __HAL_TIM_SET_AUTORELOAD(hTim, autoReloadValue);                                                                // Configure timer
     __HAL_TIM_SET_PRESCALER(hTim, 0);
+
+    if (buffer.size() < (maxPixel * 24) + 50) {
+        buffer.resize((maxPixel * 24) + 50, 0);
+    }
 
     std::fill(buffer.begin(), buffer.end(), 0);                                                                     // Clear buffers
     for(auto& pixelData : pixel) {
