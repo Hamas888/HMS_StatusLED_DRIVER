@@ -271,7 +271,7 @@ HMS_StatusLED_StatusTypeDef HMS_StatusLED::begin(TIM_HandleTypeDef *hTim, uint16
     __HAL_TIM_SET_AUTORELOAD(hTim, autoReloadValue);                                                                // Configure timer
     __HAL_TIM_SET_PRESCALER(hTim, 0);
 
-    if (buffer.size() < (maxPixel * 24) + 50) {
+    if (buffer.size() < (size_t)((maxPixel * 24) + 50)) {
         buffer.resize((maxPixel * 24) + 50, 0);
     }
 
@@ -515,8 +515,5 @@ void HMS_StatusLED::applyColorAdjustmentToAllPixels() {
             pixel[i][1] = raw1;
             pixel[i][2] = raw2;
         #endif
-    }
-}
-
     }
 }
