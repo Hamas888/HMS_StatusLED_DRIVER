@@ -119,11 +119,9 @@ class HMS_StatusLED {
     HMS_StatusLED_Type                  ledType;
     HMS_StatusLED_OrderType             colorOrder;
     #if defined(HMS_STATUSLED_PLATFORM_STM32_HAL) && (HMS_STATUSLED_TIMER_CCR_WIDTH == 32)
-      std::vector<uint32_t>               buffer;             // DMA buffer for 32-bit timer CCR
-    #elif defined(HMS_STATUSLED_PLATFORM_STM32_HAL)
-      std::vector<uint16_t>               buffer;             // DMA buffer for 16-bit timer CCR
+      std::vector<uint32_t>               buffer;             // DMA buffer for 32-bit timer CCR (word DMA)
     #else
-      std::vector<uint8_t>                buffer;             // Generic buffer (unused on ESP32/IDF)
+      std::vector<uint8_t>                buffer;             // DMA buffer for byte-based DMA (16-bit timer)
     #endif
     std::vector<std::vector<uint8_t>>   pixel;              // Current display values (with brightness applied)
     std::vector<std::vector<uint8_t>>   originalPixel;      // Original color values (before brightness)
