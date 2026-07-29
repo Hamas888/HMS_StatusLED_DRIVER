@@ -63,6 +63,7 @@
 #define HMS_STATUSLED_PULSE_1_NS           800
 #define HMS_STATUSLED_GAMMA                true                                 // Enable gamma correction (true/false)
 #define HMS_STATUSLED_DEFAULT_COLOR_ORDER  HMS_STATUSLED_ORDER_GRB              // Default color order (RGB, BGR, GRB)
+#define HMS_STATUSLED_TIMER_CCR_WIDTH      16                                   // STM32 timer CCR width (16 or 32). Set 32 for TIM2/TIM5 on L4/F4/H7 etc.
 
 /*
   ┌─────────────────────────────────────────────────────────────────────┐
