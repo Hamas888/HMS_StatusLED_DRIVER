@@ -215,16 +215,29 @@ HMS_StatusLED_StatusTypeDef HMS_StatusLED::show() {
     updateDMABuffer();                                                                                              // Update DMA buffer with current pixel data
 
     // Stop any previous DMA/PWM transfer first to avoid stale or overlapping frames.
-    HAL_TIM_PWM_Stop_DMA(statusLED_hTim, timerChannel);
-    HAL_TIM_PWM_Stop(statusLED_hTim, timerChannel);
+    if (useComplementaryChannel) {
+        HAL_TIMEx_PWMN_Stop_DMA(statusLED_hTim, timerChannel);
+        HAL_TIMEx_PWMN_Stop(statusLED_hTim, timerChannel);
+    } else {
+        HAL_TIM_PWM_Stop_DMA(statusLED_hTim, timerChannel);
+        HAL_TIM_PWM_Stop(statusLED_hTim, timerChannel);
+    }
 
-    HAL_StatusTypeDef halStatus = HAL_TIM_PWM_Start_DMA(                                                            // Start DMA transfer
-        statusLED_hTim, 
-        timerChannel, 
-        (uint32_t*)buffer.data(), 
-        buffer.size()
-    );
-    
+
+    HAL_StatusTypeDef halStatus = useComplementaryChannel
+        ?   HAL_TIMEx_PWMN_Start_DMA(
+                statusLED_hTim, 
+                timerChannel, 
+                (uint32_t*)buffer.data(), 
+                buffer.size()
+            )
+        :   HAL_TIM_PWM_Start_DMA(                                                            // Start DMA transfer
+                statusLED_hTim, 
+                timerChannel, 
+                (uint32_t*)buffer.data(), 
+                buffer.size()
+            );
+        
     if (halStatus != HAL_OK) {
         #ifdef HMS_STATUSLED_LOGGER_ENABLED
           statusLEDLogger.debug("Error: Failed to start DMA transfer");
@@ -239,7 +252,7 @@ HMS_StatusLED_StatusTypeDef HMS_StatusLED::show() {
     return HMS_STATUSLED_OK;
 }
 
-HMS_StatusLED_StatusTypeDef HMS_StatusLED::begin(TIM_HandleTypeDef *hTim, uint16_t timerBusFrequencyMHz, uint8_t channel) {
+HMS_StatusLED_StatusTypeDef HMS_StatusLED::begin(TIM_HandleTypeDef *hTim, uint16_t timerBusFrequencyMHz, uint8_t channel, bool useComplementary) {
     if(!hTim) {
         #ifdef HMS_STATUSLED_LOGGER_ENABLED
           statusLEDLogger.debug("Error: Invalid Timer Handle");
@@ -257,6 +270,16 @@ HMS_StatusLED_StatusTypeDef HMS_StatusLED::begin(TIM_HandleTypeDef *hTim, uint16
 
     statusLED_hTim = hTim;
     timerChannel = channel;
+    useComplementaryChannel = useComplementary;
+
+    // Stop any previous PWM/DMA activity before reconfiguring the timer.
+    if (useComplementaryChannel) {
+        HAL_TIMEx_PWMN_Stop_DMA(hTim, channel);
+        HAL_TIMEx_PWMN_Stop(hTim, channel);
+    } else {
+        HAL_TIM_PWM_Stop_DMA(hTim, channel);
+        HAL_TIM_PWM_Stop(hTim, channel);
+    }
 
     // Stop any previous PWM/DMA activity before reconfiguring the timer.
     HAL_TIM_PWM_Stop_DMA(hTim, channel);
@@ -291,11 +314,11 @@ HMS_StatusLED_StatusTypeDef HMS_StatusLED::begin(TIM_HandleTypeDef *hTim, uint16
 }
 #endif 
 
-HMS_StatusLED_StatusTypeDef HMS_StatusLED::setPixelColor(uint32_t color, uint16_t pixelIndex) {
-    return setPixelColor(color, pixelIndex, colorOrder);
+HMS_StatusLED_StatusTypeDef HMS_StatusLED::setPixelColor(uint32_t color, uint16_t pixelIndex, HMS_StatusLED_ColorFormat format) {
+    return setPixelColor(color, pixelIndex, colorOrder, format);
 }
 
-HMS_StatusLED_StatusTypeDef HMS_StatusLED::setPixelColor(uint32_t color, uint16_t pixelIndex, HMS_StatusLED_OrderType colorOrder) {
+HMS_StatusLED_StatusTypeDef HMS_StatusLED::setPixelColor(uint32_t color, uint16_t pixelIndex, HMS_StatusLED_OrderType colorOrder, HMS_StatusLED_ColorFormat format) {
     if (pixelIndex >= maxPixel) {                                                                                   // Validate pixel index
         #ifdef HMS_STATUSLED_LOGGER_ENABLED
           statusLEDLogger.debug("Error: Pixel index out of range");
@@ -305,7 +328,7 @@ HMS_StatusLED_StatusTypeDef HMS_StatusLED::setPixelColor(uint32_t color, uint16_
 
     uint8_t r, g, b;                                                                                                // Auto-detect color format based on value range
 
-    if (color <= 0xFFFF) {                                                                                          // Detected format RGB565: max value is 0xFFFF (65535)    
+    if (format == HMS_STATUSLED_COLOR_RGB565) {                                                                                          // Detected format RGB565: max value is 0xFFFF (65535)    
         r = HMS_STATUSLED_GET_RED_565(color);
         g = HMS_STATUSLED_GET_GREEN_565(color);
         b = HMS_STATUSLED_GET_BLUE_565(color);
@@ -313,7 +336,7 @@ HMS_StatusLED_StatusTypeDef HMS_StatusLED::setPixelColor(uint32_t color, uint16_
         #ifdef HMS_STATUSLED_LOGGER_ENABLED
           statusLEDLogger.debug("RGB565 color detected");
         #endif
-    } else {                                                                                                        // Detected format RGB888: max value is 0xFFFFFF (16777215)
+    } else if (format == HMS_STATUSLED_COLOR_RGB888) {                                                                                                        // Detected format RGB888: max value is 0xFFFFFF (16777215)
         r = HMS_STATUSLED_GET_RED_888(color);
         g = HMS_STATUSLED_GET_GREEN_888(color);
         b = HMS_STATUSLED_GET_BLUE_888(color);

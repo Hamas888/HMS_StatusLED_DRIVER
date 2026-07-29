@@ -61,6 +61,11 @@ typedef enum {
   HMS_STATUSLED_ORDER_GRB = 2,
 } HMS_StatusLED_OrderType;
 
+typedef enum {
+  HMS_STATUSLED_COLOR_RGB565 = 0,
+  HMS_STATUSLED_COLOR_RGB888 = 1,
+} HMS_StatusLED_ColorFormat;
+
 class HMS_StatusLED {
   public:
     HMS_StatusLED(
@@ -76,7 +81,7 @@ class HMS_StatusLED {
       HMS_StatusLED_StatusTypeDef begin(uint8_t pin, rmt_channel_t channel = RMT_CHANNEL_0);      
     #elif defined(HMS_STATUSLED_PLATFORM_ZEPHYR)
     #elif defined(HMS_STATUSLED_PLATFORM_STM32_HAL)
-      HMS_StatusLED_StatusTypeDef begin(TIM_HandleTypeDef *hTim, uint16_t timerBusFrequencyMHz, uint8_t channel);
+      HMS_StatusLED_StatusTypeDef begin(TIM_HandleTypeDef *hTim, uint16_t timerBusFrequencyMHz, uint8_t channel, bool useComplementary = false);
     #endif
 
     void clear();
@@ -90,8 +95,8 @@ class HMS_StatusLED {
     void setColorOrder(HMS_StatusLED_OrderType order);
 
     HMS_StatusLED_StatusTypeDef show();
-    HMS_StatusLED_StatusTypeDef setPixelColor(uint32_t color, uint16_t pixelIndex);
-    HMS_StatusLED_StatusTypeDef setPixelColor(uint32_t color, uint16_t pixelIndex, HMS_StatusLED_OrderType colorOrder);
+    HMS_StatusLED_StatusTypeDef setPixelColor(uint32_t color, uint16_t pixelIndex, HMS_StatusLED_ColorFormat format = HMS_STATUSLED_COLOR_RGB888);
+    HMS_StatusLED_StatusTypeDef setPixelColor(uint32_t color, uint16_t pixelIndex, HMS_StatusLED_OrderType colorOrder, HMS_StatusLED_ColorFormat format = HMS_STATUSLED_COLOR_RGB888);
 
   private:
     #if defined(HMS_STATUSLED_PLATFORM_ARDUINO)
@@ -108,10 +113,11 @@ class HMS_StatusLED {
         rmt_item32_t*                   rmtItems;
     #elif defined(HMS_STATUSLED_PLATFORM_ZEPHYR)
     #elif defined(HMS_STATUSLED_PLATFORM_STM32_HAL)
-      uint8_t                           timerChannel         = 0;
-      uint16_t                          pulse0               = 0;
-      uint16_t                          pulse1               = 0;
-      uint32_t                          autoReloadValue      = 0;
+      bool                              useComplementaryChannel = false;
+      uint8_t                           timerChannel            = 0;
+      uint16_t                          pulse0                  = 0;
+      uint16_t                          pulse1                  = 0;
+      uint32_t                          autoReloadValue         = 0;
       static TIM_HandleTypeDef          *statusLED_hTim;
     #endif
 
