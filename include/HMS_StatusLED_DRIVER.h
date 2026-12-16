@@ -32,7 +32,8 @@
   #include <stdio.h>
   #include <stdint.h>
   #include <zephyr/device.h>
-  #include <zephyr/drivers/i2c.h>
+  #include <zephyr/devicetree.h>
+  #include <zephyr/drivers/led_strip.h>
 #elif defined(HMS_STATUSLED_PLATFORM_STM32_HAL)
   #include "main.h"
   #include <vector>
@@ -80,6 +81,7 @@ class HMS_StatusLED {
     #elif defined(HMS_STATUSLED_PLATFORM_ARDUINO_ESP32) || defined(HMS_STATUSLED_PLATFORM_ESP_IDF)
       HMS_StatusLED_StatusTypeDef begin(uint8_t pin, rmt_channel_t channel = RMT_CHANNEL_0);      
     #elif defined(HMS_STATUSLED_PLATFORM_ZEPHYR)
+      HMS_StatusLED_StatusTypeDef begin(const struct device *strip = nullptr);
     #elif defined(HMS_STATUSLED_PLATFORM_STM32_HAL)
       HMS_StatusLED_StatusTypeDef begin(TIM_HandleTypeDef *hTim, uint16_t timerBusFrequencyMHz, uint8_t channel, bool useComplementary = false);
     #endif
@@ -112,6 +114,7 @@ class HMS_StatusLED {
         uint8_t                         outputPin;
         rmt_item32_t*                   rmtItems;
     #elif defined(HMS_STATUSLED_PLATFORM_ZEPHYR)
+        const struct device             *ledStrip;
     #elif defined(HMS_STATUSLED_PLATFORM_STM32_HAL)
       bool                              useComplementaryChannel = false;
       uint8_t                           timerChannel            = 0;

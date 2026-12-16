@@ -46,10 +46,13 @@ HMS_StatusLED::HMS_StatusLED(uint16_t maxPixels, HMS_StatusLED_Type type, HMS_St
     colorTemperature[2] = HMS_STATUSLED_GET_BLUE_888(HMS_STATUSLED_TEMPERATURE_UNCHANGED);
     // Compute initial adjustment factors
     updateAdjustmentFactors();
+    #if defined(HMS_STATUSLED_PLATFORM_ZEPHYR)
+        ledStrip = nullptr;                                                                                         // Set by begin() from the led-strip DT alias
+    #endif
     if (type == HMS_STATUSLED_TYPE_WS281XX) {
         #if defined(HMS_STATUSLED_PLATFORM_ARDUINO_ESP32) || defined(HMS_STATUSLED_PLATFORM_ESP_IDF)
             rmtItems = (rmt_item32_t*)malloc((maxPixel * 24 + 1) * sizeof(rmt_item32_t));                           // For ESP32, we'll use RMT items for efficient transmission (+1 for reset pulse)
-        #else
+        #elif defined(HMS_STATUSLED_PLATFORM_STM32_HAL)
             buffer.resize((maxPixel * 24) + 50, 0);                                                                 // For STM32 HAL, we'll use a buffer for DMA transmission
         #endif
         pixel.resize(maxPixel, std::vector<uint8_t>(3, 0));
@@ -178,6 +181,39 @@ HMS_StatusLED_StatusTypeDef HMS_StatusLED::show() {
 
 
 #elif defined(HMS_STATUSLED_PLATFORM_ZEPHYR)
+
+HMS_StatusLED_StatusTypeDef HMS_StatusLED::begin(const struct device *strip) {
+    #if DT_HAS_ALIAS(led_strip)
+        if (strip == nullptr) {
+            strip = DEVICE_DT_GET_OR_NULL(DT_ALIAS(led_strip));
+        }
+    #endif
+
+    if ((strip == nullptr) || !device_is_ready(strip)) {
+        return HMS_STATUSLED_ERROR;
+    }
+
+    ledStrip = strip;
+    return HMS_STATUSLED_OK;
+}
+
+HMS_StatusLED_StatusTypeDef HMS_StatusLED::show() {
+    if (ledStrip == nullptr) {
+        return HMS_STATUSLED_ERROR;
+    }
+
+    std::vector<struct led_rgb> pixels(maxPixel);
+    for (uint16_t i = 0; i < maxPixel; i++) {
+        pixels[i].r = pixel[i][0];
+        pixels[i].g = pixel[i][1];
+        pixels[i].b = pixel[i][2];
+    }
+
+    return (led_strip_update_rgb(ledStrip, pixels.data(), maxPixel) == 0)
+               ? HMS_STATUSLED_OK
+               : HMS_STATUSLED_ERROR;
+}
+
 #elif defined(HMS_STATUSLED_PLATFORM_STM32_HAL)
 void HMS_StatusLED::updateDMABuffer() {
     uint32_t bufferIndex = 0;

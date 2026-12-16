@@ -1,0 +1,45 @@
+# HMS_StatusLED_DRIVER Zephyr configuration
+
+menu "HMS StatusLED"
+
+config HMS_STATUSLED
+    bool "HMS Status LED driver"
+    select LED_STRIP
+    select SPI
+    help
+      Enables the HMS Status LED driver on Zephyr.
+
+      The driver targets a WS2812-compatible strip exposed through the
+      led_strip API and the "led-strip" devicetree alias. The module ships
+      a board overlay for the nRF54L15 DK; other boards only need a
+      worldsemi,ws2812-spi node and the "led-strip" alias.
+
+if HMS_STATUSLED
+
+config HMS_STATUSLED_MAX_PIXELS
+    int "Maximum pixels per strip"
+    range 1 256
+    default 3
+    help
+      Must match the chain-length of the led_strip devicetree node.
+      Keep it small: the driver allocates per-pixel buffers on the heap.
+
+config HMS_STATUSLED_DEBUG
+    bool "Enable driver debug logging"
+    default n
+    help
+      Requires ChronoLog. Emits driver lifecycle debug messages.
+
+config HMS_STATUSLED_COLOR_ORDER
+    int "Default logical color order"
+    range 0 2
+    default 0
+    help
+      0 = RGB, 1 = BGR, 2 = GRB.
+      On Zephyr the physical wire order is handled by the devicetree
+      color-mapping property, so this should normally stay at RGB (0).
+      Setting GRB here would swap the channels twice.
+
+endif # HMS_STATUSLED
+
+endmenu # HMS StatusLED

@@ -1,0 +1,4 @@
+name: hms_statusled
+build:
+  cmake: .
+  kconfig: Kconfig

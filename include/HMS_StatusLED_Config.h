@@ -61,7 +61,7 @@
 #define HMS_STATUSLED_PULSE_LENGTH_NS      1250                                 // Pulse length in nanoseconds (typically 1250ns for WS2812B)
 #define HMS_STATUSLED_PULSE_0_NS           400
 #define HMS_STATUSLED_PULSE_1_NS           800
-#define HMS_STATUSLED_GAMMA                true                                 // Enable gamma correction (true/false)
+#define HMS_STATUSLED_GAMMA                false                                // Gamma disabled: linear brightness mapping so the 0-100% slider is meaningful across the full range
 #define HMS_STATUSLED_DEFAULT_COLOR_ORDER  HMS_STATUSLED_ORDER_GRB              // Default color order (RGB, BGR, GRB)
 #define HMS_STATUSLED_TIMER_CCR_WIDTH      16                                   // STM32 timer CCR width (16 or 32). Set 32 for TIM2/TIM5 on L4/F4/H7 etc.
 
@@ -268,5 +268,25 @@
   │ led.setColorOrder(HMS_STATUSLED_ORDER_GRB);  // Common for WS2812B     │
   └────────────────────────────────────────────────────────────────────────┘
 */
+
+/* ---------------------------------------------------------------------------
+ * Zephyr Kconfig mapping
+ * ---------------------------------------------------------------------------
+ * The project build can override the defaults above without editing this file.
+ */
+#ifdef CONFIG_HMS_STATUSLED_MAX_PIXELS
+  #undef HMS_STATUSLED_MAX_PIXEL_COUNT
+  #define HMS_STATUSLED_MAX_PIXEL_COUNT       CONFIG_HMS_STATUSLED_MAX_PIXELS
+#endif
+
+#ifdef CONFIG_HMS_STATUSLED_DEBUG
+  #undef HMS_STATUSLED_DEBUG_ENABLED
+  #define HMS_STATUSLED_DEBUG_ENABLED         CONFIG_HMS_STATUSLED_DEBUG
+#endif
+
+#ifdef CONFIG_HMS_STATUSLED_COLOR_ORDER
+  #undef HMS_STATUSLED_DEFAULT_COLOR_ORDER
+  #define HMS_STATUSLED_DEFAULT_COLOR_ORDER   ((HMS_StatusLED_OrderType)CONFIG_HMS_STATUSLED_COLOR_ORDER)
+#endif
 
 #endif // HMS_STATUSLED_CONFIG_H

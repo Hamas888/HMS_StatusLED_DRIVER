@@ -13,7 +13,9 @@ endif()
 # Check if we're building with Zephyr
 if(DEFINED ZEPHYR_BASE)
     zephyr_include_directories(include)
-    zephyr_library_sources(src/HMS_StatusLED_DRIVER.cpp)
+    if(CONFIG_HMS_STATUSLED)
+        zephyr_library_sources(src/HMS_StatusLED_DRIVER.cpp)
+    endif()
 
 # Check if we're building with ESP-IDF
 elseif(DEFINED ESP_PLATFORM OR DEFINED IDF_VER OR DEFINED ENV{IDF_PATH})
